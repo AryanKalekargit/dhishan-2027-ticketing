@@ -31,6 +31,9 @@ class Database {
 
         try {
             if ($default === 'sqlite') {
+                if (getenv('VERCEL')) {
+                    throw new PDOException('DATABASE_URL environment variable is not set in Vercel Project Settings (Production).');
+                }
                 $dbPath = $connConfig['database'];
                 $dbDir = dirname($dbPath);
                 if (!is_dir($dbDir)) {
@@ -82,11 +85,18 @@ class Database {
                 throw new PDOException("Unsupported DB driver: {$default}");
             }
         } catch (PDOException $e) {
+            $safeMsg = $e->getMessage();
+            if (!empty($pass)) {
+                $safeMsg = str_replace([$pass, rawurlencode($pass)], '***', $safeMsg);
+            }
+            $safeMsg = preg_replace('#://[^@]+@#', '://***@', $safeMsg) ?? $safeMsg;
+            error_log('DHISHAN DB ERROR: ' . $safeMsg);
+
             if (strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false) {
-                json_response(['error' => 'Database connection failed.', 'code' => 'DB_ERROR'], 500);
+                json_response(['error' => 'Database connection failed: ' . $safeMsg, 'code' => 'DB_ERROR'], 500);
             }
             http_response_code(500);
-            die('Database connection error. Check configuration.');
+            die('Database connection error: ' . htmlspecialchars($safeMsg, ENT_QUOTES, 'UTF-8'));
         }
 
         return self::$instance;
