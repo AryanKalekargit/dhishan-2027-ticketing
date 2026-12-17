@@ -11,14 +11,42 @@ if ($base !== '' && strpos($currentUri, $base) === 0) {
 $supabaseUrl = app_config('supabase_url', '');
 $supabaseAnon = app_config('supabase_anon_key', '');
 $defaultEventId = app_config('default_event_id', '');
+$pageTitle = $title ?? "DHISHAN '27 — Keynote Talk Series | Government College Of Engineering, Karad";
+$pageDesc = $metaDescription ?? "Official Individual Registration & Digital Event Pass Portal for DHISHAN '27 (Aavishkar'27 Track 01) at Government College Of Engineering, Karad — 09th January 2027, Open Theatre, GCEK.";
+$ogImageUrl = full_url('/assets/images/og-preview.png');
+$canonicalUrl = full_url($currentUri);
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title><?= e($title ?? "DHISHAN — Keynote Talk Series | Aavishkar'27") ?></title>
+  <title><?= e($pageTitle) ?></title>
+  <meta name="description" content="<?= e($pageDesc) ?>">
+  <meta name="theme-color" content="#08090C">
+  <link rel="canonical" href="<?= e($canonicalUrl) ?>">
+
+  <!-- Open Graph / WhatsApp / Instagram / LinkedIn / Discord Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DHISHAN '27 • Government College Of Engineering, Karad">
+  <meta property="og:title" content="<?= e($pageTitle) ?>">
+  <meta property="og:description" content="<?= e($pageDesc) ?>">
+  <meta property="og:url" content="<?= e($canonicalUrl) ?>">
+  <meta property="og:image" content="<?= e($ogImageUrl) ?>">
+  <meta property="og:image:secure_url" content="<?= e($ogImageUrl) ?>">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DHISHAN '27 Official Event Pass & Keynote Talk Series — Government College Of Engineering, Karad">
+
+  <!-- Twitter / X Large Card Preview -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<?= e($pageTitle) ?>">
+  <meta name="twitter:description" content="<?= e($pageDesc) ?>">
+  <meta name="twitter:image" content="<?= e($ogImageUrl) ?>">
+
   <link rel="icon" type="image/png" href="<?= e(url_for('/assets/images/dhishan-logo-alt.png')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(url_for('/assets/images/dhishan-logo-alt.png')) ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
