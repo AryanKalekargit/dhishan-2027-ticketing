@@ -24,6 +24,35 @@
     return clean || 'Attendee';
   }
 
+  function shortBranchName(dept) {
+    var raw = String(dept || '').trim();
+    if (!raw) return '';
+    var map = {
+      'civil engineering': 'Civil',
+      'civil': 'Civil',
+      'mechanical engineering': 'Mechanical',
+      'mechanical': 'Mechanical',
+      'electrical engineering': 'Electrical',
+      'electrical': 'Electrical',
+      'electronics & telecommunication engineering': 'ENTC',
+      'electronics and telecommunication engineering': 'ENTC',
+      'electronics and telecommunications': 'ENTC',
+      'e&tc': 'ENTC',
+      'entc': 'ENTC',
+      'information technology': 'IT',
+      'it': 'IT',
+      'computer science & engineering': 'CSE',
+      'computer science and engineering': 'CSE',
+      'cse': 'CSE',
+      'mca': 'MCA',
+      'mtech.': 'MTech.',
+      'mtech': 'MTech.',
+      'm.tech': 'MTech.',
+      'm.tech / postgraduate': 'MTech.'
+    };
+    return map[raw.toLowerCase()] || raw;
+  }
+
   function makeGoldGradient(ctx, x1, y1, x2, y2) {
     var g = ctx.createLinearGradient(x1, y1, x2, y2);
     g.addColorStop(0, '#F9E7AE');
@@ -321,13 +350,14 @@
     ctx.fillText(ticket.phone_number || '', 486, 998);
 
     // Branch & Academic Year
+    var branchLabel = shortBranchName(ticket.branch_short || ticket.department || '');
     drawPassIcon(ctx, 'branch', 112, 1044);
     ctx.fillStyle = '#E5C884';
     ctx.font = '700 24px ' + TIMES_FONT;
     ctx.fillText('Branch', 176, 1060);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 28px ' + TIMES_FONT;
-    drawWrappedText(ctx, ticket.department || '', 176, 1094, 238, 30, 2);
+    ctx.font = '700 30px ' + TIMES_FONT;
+    drawWrappedText(ctx, branchLabel, 176, 1094, 238, 32, 2);
 
     drawPassIcon(ctx, 'year', 422, 1044);
     ctx.fillStyle = '#E5C884';
@@ -393,7 +423,7 @@
       'Your individual Event Pass is confirmed.\n\n' +
       '• Pass ID: ' + (ticket.ticket_reference || '') + '\n' +
       '• Roll No.: ' + (ticket.roll_number || '') + '\n' +
-      '• Branch & Year: ' + (ticket.department || '') + ' (' + (ticket.academic_year || '') + ')\n' +
+      '• Branch & Year: ' + shortBranchName(ticket.branch_short || ticket.department || '') + ' (' + (ticket.academic_year || '') + ')\n' +
       '• Event Date: ' + (ticket.event_date_label || '09th January 2027') + '\n' +
       '• Venue: ' + (ticket.venue || 'Open Theatre, GCEK') + '\n\n' +
       'Please carry your attached Event Pass PNG and your valid College ID card for gate QR verification. We look forward to welcoming you!'

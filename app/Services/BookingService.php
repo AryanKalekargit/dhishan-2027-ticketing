@@ -519,6 +519,7 @@ class BookingService {
                 'attendee_name' => $row['attendee_name_snapshot'],
                 'roll_number' => $row['attendee_roll_number_snapshot'],
                 'department' => $row['department'],
+                'branch_short' => department_short_label((string)$row['department']),
                 'academic_year' => $row['academic_year'],
                 'phone_number' => $row['mobile_number'],
                 'country_code' => $row['country_code'],

@@ -133,6 +133,16 @@ $ownerPayload = BookingService::getAuthorizedTicketPayload($t1Id, $userA['id'], 
 $strangerPayload = BookingService::getAuthorizedTicketPayload($t1Id, $userB['id'], false);
 assert_true($ownerPayload['ok'] === true && strpos($ownerPayload['ticket']['qr_token'], 'Aarav') === false, 'Owner receives QR token containing zero PII');
 assert_true((bool)preg_match('/^DH27-\d{6}$/', $ownerPayload['ticket']['ticket_reference']), 'Ticket reference uses numeric 6-digit format (DH27-123456)');
+assert_true(
+    department_short_label('Civil Engineering') === 'Civil'
+    && department_short_label('Mechanical Engineering') === 'Mechanical'
+    && department_short_label('Electrical Engineering') === 'Electrical'
+    && department_short_label('Information Technology') === 'IT'
+    && department_short_label('Electronics & Telecommunication Engineering') === 'ENTC'
+    && department_short_label('MCA') === 'MCA'
+    && department_short_label('MTech.') === 'MTech.',
+    'Short branch names resolve accurately for passes'
+);
 assert_true($strangerPayload['ok'] === false && $strangerPayload['status'] === 403, 'Other Google account blocked from downloading ticket');
 
 // 7. QR Entry Scanner Tests (Valid, Duplicate, Invalid, Revoked)

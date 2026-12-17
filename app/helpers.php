@@ -123,3 +123,13 @@ function mask_email(string $email): string {
     $keep = substr($local, 0, min(2, strlen($local)));
     return $keep . '***@' . $domain;
 }
+
+function department_short_label(string $department): string {
+    $clean = trim($department);
+    if ($clean === '') {
+        return '';
+    }
+    $map = app_config('department_short_map', []);
+    $key = strtolower($clean);
+    return $map[$key] ?? $clean;
+}
