@@ -248,6 +248,43 @@ assert_true(!$admWrongPw['ok'] && $admWrongPw['status'] === 401, 'Admin login re
 $admRightPw = Auth::loginAdminWithEmailPassword('patilnik9187@gmail.com', 'AdminPass123!');
 assert_true($admRightPw['ok'] === true && $admRightPw['user']['role'] === 'super_admin', 'Authorized admin email + right password succeeds on admin login');
 
+// 12. Super Admin Delete Record & Seat Capacity Increase + Volunteer Restriction Tests
+AdminService::updateEventSettings($eventId, ['total_capacity' => 500, 'registration_status' => 'open'], $admin['id']);
+$mistakeReg = BookingService::createIndividualBooking($userB['id'], $eventId, [
+    'full_name' => 'Mistake Student',
+    'roll_number' => '25207777',
+    'department' => 'MCA',
+    'academic_year' => 'First Year',
+    'email' => 'mistake@gcek.edu',
+    'country_code' => '+91',
+    'mobile_number' => '9876543210',
+]);
+assert_true($mistakeReg['ok'] === true, 'Initial booking for mistaken student created');
+$capBeforeDel = BookingService::getEventSummary($eventId)['confirmed_attendees'];
+$delRes = AdminService::deleteBookingRecord($mistakeReg['booking_id'], $admin['id'], 'Typo in details');
+$capAfterDel = BookingService::getEventSummary($eventId)['confirmed_attendees'];
+assert_true($delRes['ok'] === true && $capAfterDel === $capBeforeDel - 1, 'Super Admin delete removes record and restores 1 seat');
+
+$reRegisterAfterDel = BookingService::createIndividualBooking($userB['id'], $eventId, [
+    'full_name' => 'Corrected Student',
+    'roll_number' => '25207777',
+    'department' => 'MCA',
+    'academic_year' => 'Second Year',
+    'email' => 'corrected@gcek.edu',
+    'country_code' => '+91',
+    'mobile_number' => '9876543210',
+]);
+assert_true($reRegisterAfterDel['ok'] === true, 'Student can register fresh with same roll number after Super Admin deletes mistaken record');
+
+$incBefore = BookingService::getEventSummary($eventId)['total_capacity'];
+$incRes = AdminService::updateEventSettings($eventId, ['increment_by' => 50], $admin['id']);
+$incAfter = BookingService::getEventSummary($eventId)['total_capacity'];
+assert_true($incRes['ok'] === true && $incAfter === $incBefore + 50, 'Super Admin seat increment (+50) updates total capacity');
+
+$_SESSION['user'] = $coord;
+assert_true(Auth::isScannerStaff() === true && Auth::isAdminManager() === false && Auth::isSuperAdmin() === false, 'Volunteer (entry_coordinator) is limited to scanner only and blocked from admin/super_admin actions');
+$_SESSION['user'] = $admin;
+
 // Cleanup
 Database::resetConnection();
 $db = null;

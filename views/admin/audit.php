@@ -33,8 +33,17 @@
       <!-- Super Admin Role Management -->
       <?php if (\App\Core\Auth::isSuperAdmin()): ?>
       <section class="p-5 bg-surface-dark-alt border border-accent-gold/40 rounded space-y-3">
-        <h2 class="font-headline font-bold text-base text-accent-gold">Staff &amp; Role Management (Super Admin)</h2>
+        <h2 class="font-headline font-bold text-base text-accent-gold">Volunteer &amp; Staff Role Management (Super Admin)</h2>
+        <p class="text-[11px] text-text-muted">Promote gate volunteers to <code>entry_coordinator</code> (QR scanner access only). Only Super Admins can delete records, change seat capacity, or manage roles.</p>
         <div class="max-h-64 overflow-y-auto space-y-2 text-xs">
+          <?php
+            $roleLabels = [
+              'student' => 'student (Attendee)',
+              'entry_coordinator' => 'entry_coordinator (Volunteer — Scanner Only)',
+              'event_admin' => 'event_admin (Limited Admin)',
+              'super_admin' => 'super_admin (Full Control)',
+            ];
+          ?>
           <?php foreach ($staff as $st): ?>
             <div class="p-2.5 bg-surface-dark-base border border-border-dark rounded flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -42,8 +51,8 @@
                 <span class="text-text-muted block truncate"><?= e($st['email']) ?></span>
               </div>
               <select onchange="updateUserRole('<?= e($st['id']) ?>', this.value)" class="px-2 py-1.5 bg-surface-card border border-border-dark rounded text-xs text-text-on-dark-heading">
-                <?php foreach (['student', 'entry_coordinator', 'event_admin', 'super_admin'] as $r): ?>
-                  <option value="<?= e($r) ?>" <?= $st['role'] === $r ? 'selected' : '' ?>><?= e($r) ?></option>
+                <?php foreach ($roleLabels as $r => $lbl): ?>
+                  <option value="<?= e($r) ?>" <?= $st['role'] === $r ? 'selected' : '' ?>><?= e($lbl) ?></option>
                 <?php endforeach; ?>
               </select>
             </div>

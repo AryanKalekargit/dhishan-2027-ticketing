@@ -65,7 +65,8 @@ class PublicController {
         if (!headers_sent()) {
             http_response_code(200);
             header('Content-Type: application/json; charset=utf-8');
-            header('Cache-Control: public, max-age=2, s-maxage=3, stale-while-revalidate=5');
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
         }
         echo json_encode([
             'event_id' => $event['id'],

@@ -170,6 +170,101 @@ class AdminService {
         return ['ok' => true, 'message' => 'Ticket revoked successfully.'];
     }
 
+    /**
+     * Super Admin only: Permanently removes a mistaken booking + ticket + student_profile
+     * so the student can register fresh with the same roll number and restores capacity if confirmed.
+     */
+    public static function deleteBookingRecord(string $bookingId, string $superAdminId, string $reason = ''): array {
+        $db = Database::getConnection();
+        $driver = Database::driver();
+        $reason = trim($reason) !== '' ? trim($reason) : 'Removed mistaken registration by Super Admin';
+
+        try {
+            if ($driver === 'pgsql') {
+                $stmt = $db->prepare('SELECT * FROM delete_individual_booking(?, ?)');
+                $stmt->execute([$bookingId, $superAdminId]);
+                $res = $stmt->fetch();
+                if (!$res) {
+                    return ['ok' => false, 'status' => 404, 'message' => 'Registration record not found.'];
+                }
+                self::logAudit($superAdminId, 'DELETE_BOOKING', 'booking', $bookingId, [
+                    'roll_number' => $res['roll_number'] ?? '',
+                    'full_name' => $res['full_name'] ?? '',
+                    'ticket_reference' => $res['ticket_reference'] ?? '',
+                    'booking_reference' => $res['booking_reference'] ?? '',
+                    'previous_status' => $res['previous_status'] ?? '',
+                    'reason' => $reason,
+                ]);
+                return [
+                    'ok' => true,
+                    'status' => 200,
+                    'deleted_booking_id' => $res['deleted_booking_id'],
+                    'confirmed_attendees' => (int)$res['confirmed_attendees'],
+                    'total_capacity' => (int)$res['total_capacity'],
+                    'message' => "Deleted record for {$res['roll_number']}. Student can now register a new pass.",
+                ];
+            }
+
+            $db->exec('BEGIN IMMEDIATE');
+            try {
+                $bStmt = $db->prepare('SELECT * FROM bookings WHERE id = ? LIMIT 1');
+                $bStmt->execute([$bookingId]);
+                $b = $bStmt->fetch();
+                if (!$b) {
+                    throw new \RuntimeException('BOOKING_NOT_FOUND');
+                }
+
+                $spStmt = $db->prepare('SELECT roll_number, full_name FROM student_profiles WHERE id = ? LIMIT 1');
+                $spStmt->execute([$b['student_profile_id']]);
+                $sp = $spStmt->fetch() ?: ['roll_number' => $b['normalized_roll_number'], 'full_name' => ''];
+
+                $tStmt = $db->prepare('SELECT ticket_reference FROM tickets WHERE booking_id = ? LIMIT 1');
+                $tStmt->execute([$bookingId]);
+                $tRef = (string)($tStmt->fetchColumn() ?: '');
+
+                $db->prepare('DELETE FROM tickets WHERE booking_id = ?')->execute([$bookingId]);
+                $db->prepare('DELETE FROM bookings WHERE id = ?')->execute([$bookingId]);
+                $db->prepare('DELETE FROM student_profiles WHERE id = ?')->execute([$b['student_profile_id']]);
+
+                if ($b['status'] === 'confirmed') {
+                    $db->prepare("UPDATE events SET confirmed_attendees = MAX(0, confirmed_attendees - 1), updated_at = datetime('now') WHERE id = ?")
+                        ->execute([$b['event_id']]);
+                }
+
+                $evStmt = $db->prepare('SELECT confirmed_attendees, total_capacity FROM events WHERE id = ?');
+                $evStmt->execute([$b['event_id']]);
+                $ev = $evStmt->fetch();
+                $db->exec('COMMIT');
+
+                self::logAudit($superAdminId, 'DELETE_BOOKING', 'booking', $bookingId, [
+                    'roll_number' => $sp['roll_number'],
+                    'full_name' => $sp['full_name'],
+                    'ticket_reference' => $tRef,
+                    'booking_reference' => $b['booking_reference'],
+                    'previous_status' => $b['status'],
+                    'reason' => $reason,
+                ]);
+
+                return [
+                    'ok' => true,
+                    'status' => 200,
+                    'deleted_booking_id' => $bookingId,
+                    'confirmed_attendees' => (int)$ev['confirmed_attendees'],
+                    'total_capacity' => (int)$ev['total_capacity'],
+                    'message' => "Deleted record for {$sp['roll_number']}. Student can now register a new pass.",
+                ];
+            } catch (\Throwable $inner) {
+                $db->exec('ROLLBACK');
+                throw $inner;
+            }
+        } catch (\Throwable $e) {
+            if (strpos($e->getMessage(), 'BOOKING_NOT_FOUND') !== false) {
+                return ['ok' => false, 'status' => 404, 'message' => 'Registration record not found.'];
+            }
+            return ['ok' => false, 'status' => 500, 'message' => 'Delete failed: ' . $e->getMessage()];
+        }
+    }
+
     public static function updateAttendeeProfile(string $bookingId, array $input, string $adminId, string $reason): array {
         $validation = Validator::validateRegistrationInput($input);
         if (!$validation['valid']) {
@@ -245,7 +340,12 @@ class AdminService {
             return ['ok' => false, 'message' => 'Event not found.'];
         }
 
-        $totalCap = (int)($input['total_capacity'] ?? $ev['total_capacity']);
+        $incrementBy = isset($input['increment_by']) ? (int)$input['increment_by'] : 0;
+        if ($incrementBy > 0) {
+            $totalCap = $ev['total_capacity'] + $incrementBy;
+        } else {
+            $totalCap = (int)($input['total_capacity'] ?? $ev['total_capacity']);
+        }
         if ($totalCap < $ev['confirmed_attendees']) {
             return ['ok' => false, 'message' => "Capacity cannot be lower than current confirmed attendees ({$ev['confirmed_attendees']})."];
         }
@@ -253,17 +353,26 @@ class AdminService {
         if (!in_array($regStatus, ['open', 'closed', 'paused'], true)) {
             return ['ok' => false, 'message' => 'Invalid registration status.'];
         }
-        $uniqueMobile = !empty($input['enforce_unique_mobile']);
+        $uniqueMobile = array_key_exists('enforce_unique_mobile', $input)
+            ? !empty($input['enforce_unique_mobile'])
+            : (bool)$ev['enforce_unique_mobile'];
 
-        $upd = $db->prepare('UPDATE events SET total_capacity = ?, registration_status = ?, enforce_unique_mobile = ? WHERE id = ?');
-        $upd->execute([$totalCap, $regStatus, Database::driver() === 'pgsql' ? ($uniqueMobile ? 'true' : 'false') : ($uniqueMobile ? 1 : 0), $eventId]);
+        if (Database::driver() === 'pgsql') {
+            $upd = $db->prepare('UPDATE events SET total_capacity = ?, registration_status = ?, enforce_unique_mobile = ?, updated_at = NOW() WHERE id = ?');
+            $upd->execute([$totalCap, $regStatus, $uniqueMobile ? 'true' : 'false', $eventId]);
+        } else {
+            $upd = $db->prepare("UPDATE events SET total_capacity = ?, registration_status = ?, enforce_unique_mobile = ?, updated_at = datetime('now') WHERE id = ?");
+            $upd->execute([$totalCap, $regStatus, $uniqueMobile ? 1 : 0, $eventId]);
+        }
 
         self::logAudit($adminId, 'UPDATE_EVENT_SETTINGS', 'event', $eventId, [
+            'previous_capacity' => $ev['total_capacity'],
             'total_capacity' => $totalCap,
             'registration_status' => $regStatus,
             'enforce_unique_mobile' => $uniqueMobile,
         ]);
-        return ['ok' => true, 'message' => 'Event settings saved.'];
+        $updated = BookingService::getEventSummary($eventId);
+        return ['ok' => true, 'message' => "Event capacity updated to {$totalCap} seats.", 'event' => $updated];
     }
 
     public static function importRosterCsv(string $csvContent, string $adminId): array {

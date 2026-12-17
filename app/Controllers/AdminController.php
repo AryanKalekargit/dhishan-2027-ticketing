@@ -63,7 +63,7 @@ class AdminController {
     }
 
     public function apiUpdateEvent(): void {
-        $user = Auth::requireAdmin(true);
+        $user = Auth::requireSuperAdmin(true);
         CSRF::requireValid();
         $body = request_json_body();
         $eventId = trim((string)($body['event_id'] ?? app_config('default_event_id')));
@@ -84,6 +84,15 @@ class AdminController {
         $user = Auth::requireAdmin(true);
         CSRF::requireValid();
         $res = BookingService::cancelBooking((string)($params['id'] ?? ''), $user['id'], true);
+        json_response($res, $res['ok'] ? 200 : ($res['status'] ?? 400));
+    }
+
+    public function apiDeleteBooking(array $params): void {
+        $user = Auth::requireSuperAdmin(true);
+        CSRF::requireValid();
+        $body = request_json_body();
+        $reason = trim((string)($body['reason'] ?? 'Mistaken registration deleted by Super Admin'));
+        $res = AdminService::deleteBookingRecord((string)($params['id'] ?? ''), $user['id'], $reason);
         json_response($res, $res['ok'] ? 200 : ($res['status'] ?? 400));
     }
 

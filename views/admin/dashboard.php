@@ -25,15 +25,15 @@ $exportSuffix = $exportQs !== '' ? '?' . $exportQs : '';
     <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
       <div class="p-3.5 bg-surface-dark-alt border border-border-dark rounded">
         <span class="text-[10px] text-text-muted uppercase block">Total Capacity</span>
-        <strong class="font-headline font-bold text-xl text-text-on-dark-heading"><?= (int)($metrics['total_capacity'] ?? 0) ?></strong>
+        <strong class="font-headline font-bold text-xl text-text-on-dark-heading" data-cap="total"><?= (int)($metrics['total_capacity'] ?? 0) ?></strong>
       </div>
       <div class="p-3.5 bg-surface-dark-alt border border-border-dark rounded">
         <span class="text-[10px] text-text-muted uppercase block">Confirmed</span>
-        <strong class="font-headline font-bold text-xl text-accent-gold"><?= (int)($metrics['confirmed_attendees'] ?? 0) ?></strong>
+        <strong class="font-headline font-bold text-xl text-accent-gold" data-cap="confirmed"><?= (int)($metrics['confirmed_attendees'] ?? 0) ?></strong>
       </div>
       <div class="p-3.5 bg-surface-dark-alt border border-border-dark rounded">
         <span class="text-[10px] text-text-muted uppercase block">Available</span>
-        <strong class="font-headline font-bold text-xl text-emerald-400"><?= (int)($metrics['available_capacity'] ?? 0) ?></strong>
+        <strong class="font-headline font-bold text-xl text-emerald-400" data-cap="remaining"><?= (int)($metrics['available_capacity'] ?? 0) ?></strong>
       </div>
       <div class="p-3.5 bg-surface-dark-alt border border-border-dark rounded">
         <span class="text-[10px] text-text-muted uppercase block">Total Records</span>
@@ -53,9 +53,21 @@ $exportSuffix = $exportQs !== '' ? '?' . $exportQs : '';
       </div>
     </section>
 
-    <!-- Event Controls -->
-    <section class="p-5 bg-surface-dark-alt border border-border-dark rounded">
-      <h2 class="font-headline font-bold text-sm uppercase tracking-wider text-accent-gold mb-3">Event Capacity &amp; Policy Controls</h2>
+    <!-- Event Controls (Super Admin Only) -->
+    <?php if (\App\Core\Auth::isSuperAdmin()): ?>
+    <section class="p-5 bg-surface-dark-alt border border-accent-gold/40 rounded space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-headline font-bold text-sm uppercase tracking-wider text-accent-gold">Event Seat Capacity &amp; Policy Controls (Super Admin)</h2>
+          <p class="text-[11px] text-text-muted mt-0.5">Increase seat capacity or toggle registration status — updates live across all connected students.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="quickIncreaseSeats(10)" class="px-2.5 py-1.5 bg-surface-dark-base border border-accent-gold/40 hover:border-accent-gold text-accent-gold text-[11px] font-headline font-bold rounded">+10 Seats</button>
+          <button type="button" onclick="quickIncreaseSeats(25)" class="px-2.5 py-1.5 bg-surface-dark-base border border-accent-gold/40 hover:border-accent-gold text-accent-gold text-[11px] font-headline font-bold rounded">+25 Seats</button>
+          <button type="button" onclick="quickIncreaseSeats(50)" class="px-2.5 py-1.5 bg-surface-dark-base border border-accent-gold/40 hover:border-accent-gold text-accent-gold text-[11px] font-headline font-bold rounded">+50 Seats</button>
+          <button type="button" onclick="quickIncreaseSeats(100)" class="px-2.5 py-1.5 bg-surface-dark-base border border-accent-gold/40 hover:border-accent-gold text-accent-gold text-[11px] font-headline font-bold rounded">+100 Seats</button>
+        </div>
+      </div>
       <form id="event-settings-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
         <div>
           <label class="block text-[11px] text-text-muted mb-1">Total Capacity</label>
@@ -75,8 +87,9 @@ $exportSuffix = $exportQs !== '' ? '?' . $exportQs : '';
         </div>
         <button type="submit" class="px-4 py-2.5 bg-accent-gold text-surface-dark-base font-headline font-bold text-xs uppercase rounded hover:brightness-110 min-h-[42px]">Save Event Settings</button>
       </form>
-      <p id="ev-save-msg" class="text-xs mt-2 hidden"></p>
+      <p id="ev-save-msg" class="text-xs hidden"></p>
     </section>
+    <?php endif; ?>
 
     <!-- Search, Filters & Exports -->
     <section class="p-5 bg-surface-dark-alt border border-border-dark rounded space-y-4">
@@ -173,6 +186,9 @@ $exportSuffix = $exportQs !== '' ? '?' . $exportQs : '';
                         <button type="button" onclick="revokeTicketAdmin('<?= e($row['ticket_id']) ?>')" class="px-2 py-1 bg-surface-dark-base border border-amber-500/40 rounded text-[11px] text-amber-300">Revoke</button>
                         <button type="button" onclick="cancelBookingAdmin('<?= e($row['booking_id']) ?>')" class="px-2 py-1 bg-surface-dark-base border border-red-500/40 rounded text-[11px] text-red-300">Cancel</button>
                       <?php endif; ?>
+                      <?php if (\App\Core\Auth::isSuperAdmin()): ?>
+                        <button type="button" onclick="deleteBookingSuperAdmin('<?= e($row['booking_id']) ?>', '<?= e($row['roll_number']) ?>')" class="px-2 py-1 bg-red-600/20 border border-red-500/60 hover:bg-red-600/35 rounded text-[11px] text-red-200 font-semibold">Delete</button>
+                      <?php endif; ?>
                     </div>
                   </td>
                 </tr>
@@ -241,25 +257,68 @@ $exportSuffix = $exportQs !== '' ? '?' . $exportQs : '';
 <script>
 var base = window.DHISHAN_CONFIG.basePath || '';
 
-document.getElementById('event-settings-form').addEventListener('submit', async function (e) {
-  e.preventDefault();
+var evForm = document.getElementById('event-settings-form');
+if (evForm) {
+  evForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('ev-save-msg');
+    var res = await fetch(base + '/api/admin/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.DHISHAN_CONFIG.csrfToken },
+      body: JSON.stringify({
+        event_id: window.DHISHAN_CONFIG.eventId,
+        total_capacity: document.getElementById('ev-cap').value,
+        registration_status: document.getElementById('ev-status').value,
+        enforce_unique_mobile: document.getElementById('ev-unique-mobile').checked
+      })
+    });
+    var json = await res.json();
+    msg.textContent = json.message || 'Updated';
+    msg.className = 'text-xs ' + (res.ok ? 'text-emerald-400' : 'text-red-400');
+    msg.classList.remove('hidden');
+    if (res.ok && json.event && window.applyDhishanCapacity) {
+      window.applyDhishanCapacity(json.event);
+      document.getElementById('ev-cap').value = json.event.total_capacity;
+    }
+  });
+}
+
+async function quickIncreaseSeats(delta) {
   var msg = document.getElementById('ev-save-msg');
   var res = await fetch(base + '/api/admin/event', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.DHISHAN_CONFIG.csrfToken },
     body: JSON.stringify({
       event_id: window.DHISHAN_CONFIG.eventId,
-      total_capacity: document.getElementById('ev-cap').value,
-      registration_status: document.getElementById('ev-status').value,
-      enforce_unique_mobile: document.getElementById('ev-unique-mobile').checked
+      increment_by: delta
     })
   });
   var json = await res.json();
-  msg.textContent = json.message || 'Updated';
-  msg.className = 'text-xs mt-2 ' + (res.ok ? 'text-emerald-400' : 'text-red-400');
-  msg.classList.remove('hidden');
-  if (res.ok) setTimeout(function () { window.location.reload(); }, 600);
-});
+  if (msg) {
+    msg.textContent = json.message || 'Seats updated';
+    msg.className = 'text-xs ' + (res.ok ? 'text-emerald-400' : 'text-red-400');
+    msg.classList.remove('hidden');
+  }
+  if (res.ok && json.event) {
+    document.getElementById('ev-cap').value = json.event.total_capacity;
+    if (window.applyDhishanCapacity) window.applyDhishanCapacity(json.event);
+  }
+}
+
+async function deleteBookingSuperAdmin(bookingId, rollNumber) {
+  if (!confirm('PERMANENTLY DELETE registration for Roll No. ' + rollNumber + '?\n\nThis removes the mistaken pass, frees 1 seat immediately, and allows the student to register again for a new pass.')) return;
+  var reason = prompt('Optional reason for deleting this record (logged in Audit Trail):', 'Mistaken entry deleted for re-registration');
+  if (reason === null) return;
+  var res = await fetch(base + '/api/admin/bookings/' + encodeURIComponent(bookingId) + '/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.DHISHAN_CONFIG.csrfToken },
+    body: JSON.stringify({ reason: reason })
+  });
+  var json = await res.json();
+  if (!res.ok) return alert(json.message || 'Delete failed.');
+  if (window.refreshDhishanCapacity) await window.refreshDhishanCapacity();
+  window.location.reload();
+}
 
 async function revokeTicketAdmin(ticketId) {
   var reason = prompt('Enter reason for revoking this ticket:');

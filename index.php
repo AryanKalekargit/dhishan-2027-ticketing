@@ -98,6 +98,7 @@ $router->get('/admin/export/excel', [AdminController::class, 'exportXlsx']);
 $router->post('/api/admin/event', [AdminController::class, 'apiUpdateEvent']);
 $router->post('/api/admin/tickets/{id}/revoke', [AdminController::class, 'apiRevokeTicket']);
 $router->post('/api/admin/bookings/{id}/cancel', [AdminController::class, 'apiCancelBooking']);
+$router->post('/api/admin/bookings/{id}/delete', [AdminController::class, 'apiDeleteBooking']);
 $router->post('/api/admin/bookings/{id}/edit', [AdminController::class, 'apiEditAttendee']);
 $router->post('/api/admin/students/{id}/verify', [AdminController::class, 'apiUpdateVerification']);
 $router->post('/api/admin/roster/upload', [AdminController::class, 'apiUploadRoster']);

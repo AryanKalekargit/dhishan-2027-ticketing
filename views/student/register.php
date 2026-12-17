@@ -35,14 +35,22 @@
     </div>
 
     <?php if (!$event || $event['registration_status'] !== 'open' || (int)$event['remaining_capacity'] <= 0): ?>
-      <div class="p-6 rounded bg-surface-dark-alt border border-amber-500/40 text-center">
+      <div class="p-6 rounded bg-surface-dark-alt border border-amber-500/40 text-center" id="reg-closed-banner">
         <span class="material-symbols-outlined text-4xl text-amber-400 mb-2">event_busy</span>
         <h2 class="font-headline font-bold text-lg text-text-on-dark-heading">
           <?= ($event && (int)$event['remaining_capacity'] <= 0) ? 'Auditorium Capacity Reached' : 'Registration Currently Closed' ?>
         </h2>
-        <p class="text-xs text-text-on-dark-body mt-2">New individual registrations cannot be accepted at this moment. Check your dashboard for existing passes.</p>
+        <p class="text-xs text-text-on-dark-body mt-2">New individual registrations cannot be accepted at this moment. This page refreshes automatically if seats open up.</p>
         <a href="<?= e(url_for('/dashboard')) ?>" class="inline-block mt-4 px-5 py-2.5 bg-accent-gold text-surface-dark-base font-headline font-bold text-xs uppercase rounded">Go to My Passes</a>
       </div>
+      <script>
+        window.addEventListener('dhishan:capacity-updated', function (ev) {
+          var d = ev.detail || {};
+          if (String(d.registration_status || '').toLowerCase() === 'open' && Number(d.remaining_capacity) > 0) {
+            window.location.reload();
+          }
+        });
+      </script>
     <?php else: ?>
 
     <!-- STEP INDICATOR -->
