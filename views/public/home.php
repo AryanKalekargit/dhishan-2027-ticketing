@@ -28,8 +28,8 @@
           <span class="text-xs font-bold text-accent-gold uppercase tracking-wider">DHISHAN — KEYNOTE TALKS</span>
         </div>
 
-        <h1 class="font-headline font-extrabold text-4xl sm:text-6xl tracking-tight text-text-on-dark-heading uppercase leading-none mt-1">
-          <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-text-on-dark-heading to-accent-gold">DHISHAN '27</span>
+        <h1 class="font-headline font-extrabold text-4xl sm:text-6xl tracking-tight uppercase leading-none mt-1">
+          <span class="text-white">DHISHAN</span> <span class="text-accent-gold-light">'27</span>
         </h1>
 
         <p class="font-headline text-lg sm:text-2xl font-semibold text-accent-gold mt-3">
