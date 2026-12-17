@@ -1,0 +1,15 @@
+# Env & secrets
+.env
+.env.local
+.env.*.local
+
+# Local SQLite DB & temp files
+database/*.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+tmp/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

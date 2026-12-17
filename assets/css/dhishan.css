@@ -1,0 +1,50 @@
+/* DHISHAN — GRAND BLACK x METALLIC GOLD x GCEK INSTITUTIONAL PRESTIGE */
+:root {
+  --surface-dark-base: #08090C;
+  --surface-dark-alt: #171D29;
+  --surface-card: #171A23;
+  --accent-gold: #C6A45B;
+  --accent-gold-light: #E5C884;
+  --accent-silver: #B7BEC8;
+  --accent-bronze: #9B6947;
+  --text-on-dark-heading: #FFFFFF;
+  --text-on-dark-body: #B9BEC9;
+  --text-muted: #7E8594;
+  --border-dark: #343943;
+}
+
+html, body {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #08090C;
+  color: #B9BEC9;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+}
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+
+.tech-grid-bg {
+  background-image:
+    radial-gradient(rgba(198, 164, 91, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(8, 9, 12, 0.4), rgba(8, 9, 12, 0.96));
+  background-size: 24px 24px, 100% 100%;
+}
+
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(198, 164, 91, 0.55), transparent);
+}
+
+input:focus, select:focus, textarea:focus, button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(198, 164, 91, 0.45);
+}
+
+/* Custom scrollbar for dark surfaces */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #08090C; }
+::-webkit-scrollbar-thumb { background: #343943; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #C6A45B; }

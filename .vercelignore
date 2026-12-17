@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+database/*.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+database/provision_admin.php
+tests/
+docs/
+dhishan.html
+*.pdf
+tmp/
+*.log

@@ -1,0 +1,14 @@
+# DHISHAN Universal Apache URL Rewrite
+RewriteEngine On
+
+# Block direct access to sensitive folders/files
+RewriteRule ^(app|config|database|views|tests|docs)/ - [F,L]
+RewriteRule ^\.env - [F,L]
+
+# Stop if actual file or directory exists (assets, images, etc.)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Route all other traffic to front controller
+RewriteRule ^ index.php [QSA,L]
